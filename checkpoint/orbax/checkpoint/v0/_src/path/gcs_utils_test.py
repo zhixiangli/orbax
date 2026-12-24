@@ -140,7 +140,7 @@ class GcsUtilsTest(parameterized.TestCase):
       gcs_utils.parse_gcs_path('gs://')
 
   @parameterized.product(
-      gcs_backend=[None, 'gcs', 'gcs_grpc'],
+      gcs_backend=[None, 'gcs', 'gcs_grpc', 'gcs_object_store'],
       ckpt_path=[
           'gs://my-bucket/dir/sub',
           'gs://my-bucket/dir/sub/',

@@ -101,6 +101,13 @@ class GetBackendOcdbtTargetDataFileSizeTest(parameterized.TestCase):
           expected_size=ts_utils._GCS_OCDBT_TARGET_DATA_FILE_SIZE,
       ),
       dict(
+          testcase_name='base_is_gcs_object_store_driver_dict',
+          kvstore_spec={
+              'base': {'driver': 'gcs_object_store', 'bucket': 'bucket'}
+          },
+          expected_size=ts_utils._GCS_OCDBT_TARGET_DATA_FILE_SIZE,
+      ),
+      dict(
           testcase_name='base_is_dict_with_gcs_path',
           kvstore_spec={'base': {'driver': 'file', 'path': 'gs://bucket/path'}},
           expected_size=ts_utils._GCS_OCDBT_TARGET_DATA_FILE_SIZE,
@@ -706,7 +713,7 @@ class BuildArrayTSpecForWriteTest(parameterized.TestCase):
         },
     )
 
-  @parameterized.product(gcs_backend=['gcs', 'gcs_grpc'])
+  @parameterized.product(gcs_backend=['gcs', 'gcs_grpc', 'gcs_object_store'])
   def test_file_kvstore_with_gcs_path_and_custom_backend(
       self, gcs_backend: str
   ):
@@ -817,7 +824,7 @@ class BuildArrayTSpecForWriteTest(parameterized.TestCase):
     )
     self.assertNotIn('manifest', kvstore_tspec)
 
-  @parameterized.product(gcs_backend=['gcs', 'gcs_grpc'])
+  @parameterized.product(gcs_backend=['gcs', 'gcs_grpc', 'gcs_object_store'])
   def test_full_spec_ocdbt_gcs(self, gcs_backend: str):
     with unittest.mock.patch.dict(
         os.environ, {'TENSORSTORE_GCS_BACKEND': gcs_backend}
@@ -1575,6 +1582,33 @@ class BuildArrayTSpecForWriteTest(parameterized.TestCase):
     }
     self.assertTrue(ts_utils.is_remote_storage(nested_grpc_tspec))
 
+    object_store_spec = {
+        'driver': 'zarr',
+        'kvstore': {
+            'driver': 'gcs_object_store',
+            'bucket': 'some-bucket',
+            'path': 'path',
+        },
+    }
+    self.assertTrue(ts_utils.is_remote_storage(object_store_spec))
+
+    nested_object_store_tspec = {
+        'driver': 'cast',
+        'dtype': 'int32',
+        'base': {
+            'driver': 'zarr',
+            'kvstore': {
+                'driver': 'ocdbt',
+                'base': {
+                    'driver': 'gcs_object_store',
+                    'bucket': 'some-bucket',
+                    'path': 'path',
+                },
+            },
+        },
+    }
+    self.assertTrue(ts_utils.is_remote_storage(nested_object_store_tspec))
+
 
 class BuildArrayTSpecForReadTest(parameterized.TestCase):
 
@@ -2077,7 +2111,7 @@ class BuildOcdbtKvStoreTspecWithTemporaryMetadataContextTest(
       self.assertIsNotNone(ts.KvStore.Spec(parent_merge_spec))
 
   @parameterized.product(
-      gcs_backend=('gcs', 'gcs_grpc'),
+      gcs_backend=('gcs', 'gcs_grpc', 'gcs_object_store'),
       use_process_spec=(True, False),
       context_has_process_spec=(True, False),
       has_object_path=(True, False),
@@ -2146,8 +2180,18 @@ class BuildOcdbtKvStoreTspecWithTemporaryMetadataContextTest(
             ],
         },
     )
-    # Ensure TensorStore accepts the KvStore spec without error.
-    self.assertIsNotNone(ts.KvStore.Spec(kvstore_tspec))
+    # Ensure TensorStore accepts the KvStore spec without error (skipping the
+    # Spec check only if an optional driver is not registered in the installed
+    # TensorStore build).
+    try:
+      ts.KvStore.Spec({'driver': gcs_backend, 'bucket': 'gcs_bucket'})
+      driver_registered = True
+    except ValueError as e:
+      if 'is not a registered KvStore driver' not in str(e):
+        raise
+      driver_registered = False
+    if driver_registered:
+      self.assertIsNotNone(ts.KvStore.Spec(kvstore_tspec))
 
 
 

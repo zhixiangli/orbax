@@ -137,6 +137,7 @@ _REMOTE_URL_PREFIXES = ['gs://', 's3://']
 _REMOTE_DRIVER_VALIDATIONS = [
     {'driver': 'gcs', 'path_regex': None},
     {'driver': 'gcs_grpc', 'path_regex': None},
+    {'driver': 'gcs_object_store', 'path_regex': None},
     {'driver': 's3', 'path_regex': None},
 ]
 
@@ -687,7 +688,7 @@ def _get_backend_ocdbt_target_data_file_size(
   elif isinstance(base, dict):
     # OCDBT base can also be a dict with 'driver' and 'path' keys, or a kvstack
     # where `layers[0]` is the primary persistent value storage layer.
-    if base.get('driver') in ('gcs', 'gcs_grpc'):
+    if base.get('driver') in ('gcs', 'gcs_grpc', 'gcs_object_store'):
       return _GCS_OCDBT_TARGET_DATA_FILE_SIZE
     if base.get('driver') == 'kvstack' and base.get('layers'):
       return _get_backend_ocdbt_target_data_file_size(base['layers'][0])

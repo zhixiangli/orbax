@@ -141,8 +141,8 @@ def write_json(
 ) -> None:
   """Writes JSON to GCS via TensorStore.
 
-  Uses the TensorStore `gcs` or `gcs_grpc` driver (auto-selected by
-  `get_kvstore_for_gcs`). Exclusive writes use a server-side
+  Uses the TensorStore `gcs`, `gcs_grpc`, or `gcs_object_store` driver
+  (auto-selected by `get_kvstore_for_gcs`). Exclusive writes use a server-side
   `ifGenerationMatch=0` precondition.
 
   Args:
