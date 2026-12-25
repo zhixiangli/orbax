@@ -2180,18 +2180,20 @@ class BuildOcdbtKvStoreTspecWithTemporaryMetadataContextTest(
             ],
         },
     )
-    # Ensure TensorStore accepts the KvStore spec without error (skipping the
-    # Spec check only if an optional driver is not registered in the installed
-    # TensorStore build).
-    try:
-      ts.KvStore.Spec({'driver': gcs_backend, 'bucket': 'gcs_bucket'})
-      driver_registered = True
-    except ValueError as e:
-      if 'is not a registered KvStore driver' not in str(e):
-        raise
-      driver_registered = False
-    if driver_registered:
-      self.assertIsNotNone(ts.KvStore.Spec(kvstore_tspec))
+    # Ensure TensorStore accepts the KvStore spec without error. Only
+    # gcs_object_store may be absent from stock TensorStore builds; keep gcs
+    # and gcs_grpc unconditionally asserted.
+    if gcs_backend == 'gcs_object_store':
+      try:
+        ts.KvStore.Spec({'driver': gcs_backend, 'bucket': 'gcs_bucket'})
+      except ValueError as e:
+        if 'is not a registered KvStore driver' not in str(e):
+          raise
+        self.skipTest(
+            'gcs_object_store driver is not registered in this TensorStore'
+            ' build'
+        )
+    self.assertIsNotNone(ts.KvStore.Spec(kvstore_tspec))
 
 
 
