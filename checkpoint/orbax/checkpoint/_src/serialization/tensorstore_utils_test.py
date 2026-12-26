@@ -105,7 +105,7 @@ class GetBackendOcdbtTargetDataFileSizeTest(parameterized.TestCase):
           kvstore_spec={
               'base': {'driver': 'gcs_object_store', 'bucket': 'bucket'}
           },
-          expected_size=ts_utils._GCS_OCDBT_TARGET_DATA_FILE_SIZE,
+          expected_size=ts_utils._GCS_OBJECT_STORE_OCDBT_TARGET_DATA_FILE_SIZE,
       ),
       dict(
           testcase_name='base_is_dict_with_gcs_path',
@@ -848,7 +848,9 @@ class BuildArrayTSpecForWriteTest(parameterized.TestCase):
               },
               'path': self.param_name,
               'target_data_file_size': (
-                  ts_utils._GCS_OCDBT_TARGET_DATA_FILE_SIZE
+                  ts_utils._GCS_OBJECT_STORE_OCDBT_TARGET_DATA_FILE_SIZE
+                  if gcs_backend == 'gcs_object_store'
+                  else ts_utils._GCS_OCDBT_TARGET_DATA_FILE_SIZE
               ),
               'cache_pool': 'cache_pool#ocdbt',
               'config': {
@@ -2155,7 +2157,9 @@ class BuildOcdbtKvStoreTspecWithTemporaryMetadataContextTest(
 
     self.assertEqual(
         kvstore_tspec['target_data_file_size'],
-        ts_utils._GCS_OCDBT_TARGET_DATA_FILE_SIZE,
+        ts_utils._GCS_OBJECT_STORE_OCDBT_TARGET_DATA_FILE_SIZE
+        if gcs_backend == 'gcs_object_store'
+        else ts_utils._GCS_OCDBT_TARGET_DATA_FILE_SIZE,
     )
     self.assertTrue(ts_utils.is_remote_storage(kvstore_tspec))
     expected_base_layer: ts_utils.JsonSpec = {

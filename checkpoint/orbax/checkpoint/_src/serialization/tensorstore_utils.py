@@ -97,6 +97,10 @@ REPLICA_SUBDIR_SUFFIX = ocdbt_process_spec_lib.REPLICA_SUFFIX
 
 _DEFAULT_OCDBT_TARGET_DATA_FILE_SIZE = 2**31  # 2 GiB
 _GCS_OCDBT_TARGET_DATA_FILE_SIZE = 400 * 2**20  # 400 MiB
+# Smaller default lets gcs_object_store upload multiple OCDBT data files in
+# parallel over HTTP/1.1 instead of stalling on a single stream (while reads
+# still coalesce up to 16 MiB and stripe at 2 MiB).
+_GCS_OBJECT_STORE_OCDBT_TARGET_DATA_FILE_SIZE = 32 * 2**20  # 32 MiB
 # By default, OCDBT stores both values (i.e. kvstore values, which are
 # .zarray metadata files and array chunk data files) and OCDBT B-tree metadata
 # (version tree nodes, b-tree nodes and inlined values) in the same data files
@@ -688,7 +692,9 @@ def _get_backend_ocdbt_target_data_file_size(
   elif isinstance(base, dict):
     # OCDBT base can also be a dict with 'driver' and 'path' keys, or a kvstack
     # where `layers[0]` is the primary persistent value storage layer.
-    if base.get('driver') in ('gcs', 'gcs_grpc', 'gcs_object_store'):
+    if base.get('driver') == 'gcs_object_store':
+      return _GCS_OBJECT_STORE_OCDBT_TARGET_DATA_FILE_SIZE
+    if base.get('driver') in ('gcs', 'gcs_grpc'):
       return _GCS_OCDBT_TARGET_DATA_FILE_SIZE
     if base.get('driver') == 'kvstack' and base.get('layers'):
       return _get_backend_ocdbt_target_data_file_size(base['layers'][0])
